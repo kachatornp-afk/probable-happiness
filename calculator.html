@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณค่าเช่าที่ดิน - Dark Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #0f172a; color: #e2e8f0; }
+        .card { background-color: #1e293b; border: 1px solid #334155; }
+        input { background-color: #0f172a !important; border: 1px solid #334155 !important; color: white !important; }
+        input:focus { border-color: #3b82f6 !important; outline: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-3xl mx-auto">
+        <div class="flex items-center mb-6 bg-blue-600 p-4 rounded-t-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            <h1 class="text-xl font-bold">คำนวณค่าเช่าที่ดิน</h1>
+        </div>
+
+        <div class="card p-6 rounded-b-lg shadow-xl">
+            <div class="mb-8">
+                <h2 class="text-blue-400 font-medium mb-4 flex items-center">
+                    <span class="mr-2">🏢</span> ข้อมูลโครงการ
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-sm mb-1">ชื่อสาขา / โครงการ</label>
+                        <input type="text" id="branchName" class="w-full p-2 rounded" placeholder="ระบุชื่อสาขา...">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">กว้าง (เมตร)</label>
+                        <input type="number" id="width" class="w-full p-2 rounded" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">ลึก (เมตร)</label>
+                        <input type="number" id="depth" class="w-full p-2 rounded" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <hr class="border-slate-700 mb-8">
+
+            <div class="mb-8">
+                <h2 class="text-blue-400 font-medium mb-4 flex items-center">
+                    <span class="mr-2">💰</span> ค่าเช่า
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm mb-1">ค่าเช่ารายเดือน (บาท)</label>
+                        <input type="number" id="monthlyRent" class="w-full p-2 rounded" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">ปรับทุกๆ (ปี)</label>
+                        <input type="number" id="adjustYear" class="w-full p-2 rounded" value="3">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">ปรับขึ้น (%)</label>
+                        <input type="number" id="adjustPercent" class="w-full p-2 rounded" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1">ระยะเวลาสัญญา (ปี)</label>
+                        <input type="number" id="totalYears" class="w-full p-2 rounded" value="9">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="calculateRent()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition duration-200">
+                คำนวณผลลัพธ์
+            </button>
+        </div>
+
+        <div id="resultArea" class="mt-8 hidden">
+            <div class="card p-6 rounded-lg border-l-4 border-blue-500">
+                <h2 class="text-xl font-bold mb-4">สรุปผลการคำนวณ</h2>
+                <div id="summaryText" class="space-y-2 text-lg">
+                    </div>
+                
+                <div class="mt-6 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-700 text-blue-300">
+                                <th class="py-2">ปีที่</th>
+                                <th class="py-2">ค่าเช่าต่อเดือน</th>
+                                <th class="py-2">รวมรายปี</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateRent() {
+            const monthlyRent = parseFloat(document.getElementById('monthlyRent').value) || 0;
+            const adjustYear = parseInt(document.getElementById('adjustYear').value) || 1;
+            const adjustPercent = parseFloat(document.getElementById('adjustPercent').value) || 0;
+            const totalYears = parseInt(document.getElementById('totalYears').value) || 1;
+            
+            let currentMonthlyRent = monthlyRent;
+            let totalContractRent = 0;
+            let tableHTML = '';
+
+            for (let year = 1; year <= totalYears; year++) {
+                // Adjust rent every X years (but not in the first year)
+                if (year > 1 && (year - 1) % adjustYear === 0) {
+                    currentMonthlyRent = currentMonthlyRent * (1 + (adjustPercent / 100));
+                }
+
+                let yearlyTotal = currentMonthlyRent * 12;
+                totalContractRent += yearlyTotal;
+
+                tableHTML += `
+                    <tr class="border-b border-slate-800">
+                        <td class="py-2">ปีที่ ${year}</td>
+                        <td class="py-2">${currentMonthlyRent.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td class="py-2 font-semibold text-green-400">${yearlyTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    </tr>
+                `;
+            }
+
+            // Display Results
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('detailTableBody').innerHTML = tableHTML;
+            document.getElementById('summaryText').innerHTML = `
+                <p>ค่าเช่ารวมตลอดสัญญา (${totalYears} ปี): <span class="text-blue-400 font-bold">${totalContractRent.toLocaleString()} บาท</span></p>
+                <p>ค่าเช่าเฉลี่ยต่อเดือน: <span class="text-white">${(totalContractRent / (totalYears * 12)).toLocaleString(undefined, {maximumFractionDigits: 2})} บาท</span></p>
+            `;
+        }
+    </script>
+</body>
+</html>
